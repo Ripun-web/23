@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }} · Sign in</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="brand-mark">RB</div>
+    <h1>{{ app_name }}</h1>
+    <p class="muted">Powered by {{ powered_by }} · v{{ version }}</p>
+    <form id="login-form" class="stack" autocomplete="off">
+      <label for="pin">Admin PIN</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="32" required autofocus>
+      <button type="submit" class="btn primary block">Sign in</button>
+      <p id="login-error" class="error" role="alert" hidden></p>
+    </form>
+    <p class="fineprint">The first-boot PIN is printed in the server logs. Lost it? Run <code>python start.py --reset-pin</code> in the container.</p>
+  </main>
+  <script src="/static/js/login.js"></script>
+</body>
+</html>

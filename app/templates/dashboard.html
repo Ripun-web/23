@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="shell" id="app" data-csrf="{{ csrf_token }}">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">RB</div>
+      <div>
+        <div class="brand-name">{{ app_name }}</div>
+        <div class="brand-sub">Powered by {{ powered_by }}</div>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      {% for key, label, icon in sections %}
+      <button class="nav-item" data-section="{{ key }}" type="button">{{ label }}</button>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Checking…</span></div>
+      <button class="btn ghost block" id="logout-btn" type="button">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost menu-btn" id="menu-btn" type="button" aria-label="Toggle menu">☰</button>
+      <h2 id="page-title">Overview</h2>
+      <span class="version">v{{ version }}</span>
+    </header>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <!-- OVERVIEW -->
+    <section class="section" id="sec-overview">
+      <div class="stat-grid">
+        <div class="card stat"><span class="stat-label">Connection</span><strong id="ov-conn">—</strong></div>
+        <div class="card stat"><span class="stat-label">Queued</span><strong id="ov-queued">—</strong></div>
+        <div class="card stat"><span class="stat-label">Sent / delivered</span><strong id="ov-sent">—</strong></div>
+        <div class="card stat"><span class="stat-label">Failed</span><strong id="ov-failed">—</strong></div>
+        <div class="card stat"><span class="stat-label">Contacts</span><strong id="ov-contacts">—</strong></div>
+        <div class="card stat"><span class="stat-label">Messageable (consented)</span><strong id="ov-messageable">—</strong></div>
+      </div>
+      <div class="card">
+        <h3>Compliance reminder</h3>
+        <p class="muted">Only message people who have opted in. Every send is blocked for numbers without recorded consent or on the opt-out list.</p>
+        <p class="muted">The browser connection uses WhatsApp Web, which is unofficial. WhatsApp can change it or restrict the linked account at any time.</p>
+      </div>
+    </section>
+
+    <!-- CONNECTION -->
+    <section class="section" id="sec-connection">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Pairing</h3>
+          <p id="conn-status" class="muted">—</p>
+          <div class="qr-box" id="qr-box"><span class="muted">Waiting for QR code…</span></div>
+          <div class="row gap">
+            <button class="btn" id="conn-refresh" type="button">Refresh QR</button>
+            <button class="btn danger" id="conn-logout" type="button">Clear local session</button>
+          </div>
+          <p class="fineprint">On your phone: WhatsApp → Settings → Linked devices → Link a device. Clearing the local session does not unlink the device on your phone; remove it there too.</p>
+        </div>
+        <div class="card">
+          <h3>Connection details</h3>
+          <dl class="kv" id="conn-details"></dl>
+          <h4>Not available in this build</h4>
+          <ul class="muted" id="conn-unavailable"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEND MESSAGE -->
+    <section class="section" id="sec-send">
+      <div class="card narrow">
+        <h3>Send text message</h3>
+        <form id="send-form" class="stack">
+          <label>Recipient (international format)<input name="phone" placeholder="+919876543210" required></label>
+          <label>Message<textarea name="message" rows="5" maxlength="4096" required></textarea></label>
+          <label class="check"><input type="checkbox" name="force"> Send even if an identical message was sent recently</label>
+          <button class="btn primary" type="submit">Queue message</button>
+          <p class="fineprint">Messages are queued and sent one at a time at the configured delay. A queued message is not a sent message.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- SEND MEDIA -->
+    <section class="section" id="sec-media">
+      <div class="card narrow">
+        <h3>Send media</h3>
+        <form id="media-form" class="stack" enctype="multipart/form-data">
+          <label>Recipient<input name="phone" placeholder="+919876543210" required></label>
+          <label>File (images, PDF, DOCX, XLSX, audio, MP4)<input name="file" type="file" required></label>
+          <label>Caption (optional)<input name="caption" maxlength="1024"></label>
+          <label class="check"><input type="checkbox" name="force"> Send even if an identical item was sent recently</label>
+          <button class="btn primary" type="submit">Queue media</button>
+          <p class="fineprint">Media sending uses WhatsApp Web's attachment flow. It is not verified against live WhatsApp Web in this build. Location messages are unavailable.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- CONTACTS -->
+    <section class="section" id="sec-contacts">
+      <div class="grid-2">
+        <div class="card">
+          <div class="row between">
+            <h3>Contacts</h3>
+            <input id="contact-search" type="search" placeholder="Search name, number or tag">
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Number</th><th>Name</th><th>Tags</th><th>Consent</th><th></th></tr></thead><tbody id="contacts-body"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3>Add or update contact</h3>
+          <form id="contact-form" class="stack">
+            <label>Phone<input name="phone" placeholder="+919876543210" required></label>
+            <label>Name<input name="name" maxlength="120"></label>
+            <label>Tags<input name="tags" maxlength="200" placeholder="customers, newsletter"></label>
+            <button class="btn primary" type="submit">Save contact</button>
+          </form>
+          <p class="fineprint">Adding a contact does not give consent. Record consent explicitly from the table or the CSV import.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CSV IMPORT -->
+    <section class="section" id="sec-csv">
+      <div class="card narrow">
+        <h3>CSV import</h3>
+        <form id="csv-form" class="stack" enctype="multipart/form-data">
+          <label>CSV file<input name="file" type="file" accept=".csv,text/csv" required></label>
+          <button class="btn primary" type="submit">Import</button>
+        </form>
+        <p class="fineprint">Columns: <code>phone</code> (required), <code>name</code>, <code>tags</code>, <code>consent</code> (yes records opt-in consent with the file name as source; anything else records none). Max 2 MB and 5000 rows.</p>
+        <pre class="output" id="csv-result" hidden></pre>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="section" id="sec-history">
+      <div class="card">
+        <div class="row between">
+          <h3>Message history</h3>
+          <select id="history-filter">
+            <option value="">All statuses</option>
+            <option>queued</option><option>sending</option><option>sent</option><option>delivered</option><option>failed</option><option>blocked</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Number</th><th>Type</th><th>Content</th><th>Status</th><th>Error</th><th>Time</th></tr></thead><tbody id="history-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- OTP -->
+    <section class="section" id="sec-otp">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Send verification code</h3>
+          <form id="otp-send-form" class="stack">
+            <label>Phone<input name="phone" placeholder="+919876543210" required></label>
+            <label>Purpose<input name="purpose" value="verification" maxlength="40"></label>
+            <button class="btn primary" type="submit">Queue code</button>
+          </form>
+          <h3>Verify a code</h3>
+          <form id="otp-verify-form" class="stack">
+            <label>Phone<input name="phone" required></label>
+            <label>Code<input name="code" inputmode="numeric" maxlength="12" required></label>
+            <label>Purpose<input name="purpose" value="verification" maxlength="40"></label>
+            <button class="btn" type="submit">Verify</button>
+          </form>
+          <p class="fineprint">Codes are stored only as keyed hashes. Delivery shows as sent only after WhatsApp Web confirms it. Verification works independently of delivery.</p>
+        </div>
+        <div class="card">
+          <h3>Recent codes</h3>
+          <div class="table-wrap"><table><thead><tr><th>Phone</th><th>Purpose</th><th>Delivery</th><th>Attempts</th><th>Used</th><th>Expires</th></tr></thead><tbody id="otp-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- API DOCS -->
+    <section class="section" id="sec-apidocs">
+      <div class="card">
+        <h3>REST API</h3>
+        <p class="muted">Authenticate with a dashboard session, or with <code>Authorization: Bearer &lt;api-key&gt;</code> from the Security page. Browser-session writes need the <code>X-CSRF-Token</code> header.</p>
+        <p><a class="btn" href="/api/docs" target="_blank" rel="noopener">Open interactive OpenAPI docs</a></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>GET</td><td>/api/health</td><td>none</td><td>Liveness and database check</td></tr>
+            <tr><td>GET</td><td>/api/version</td><td>none</td><td>Name and version</td></tr>
+            <tr><td>GET</td><td>/api/status</td><td>key or session</td><td>Connection, queue and contact counts</td></tr>
+            <tr><td>GET</td><td>/api/connection</td><td>key or session</td><td>WhatsApp connection state</td></tr>
+            <tr><td>POST</td><td>/api/message/send</td><td>key or session</td><td>Queue a consented text message</td></tr>
+            <tr><td>POST</td><td>/api/message/media</td><td>key or session</td><td>Queue a consented media message (multipart)</td></tr>
+            <tr><td>POST</td><td>/api/message/location</td><td>key or session</td><td>Returns 501: not available in this build</td></tr>
+            <tr><td>GET</td><td>/api/messages</td><td>key or session</td><td>Message history with status filter</td></tr>
+            <tr><td>POST</td><td>/api/otp/send</td><td>key or session</td><td>Queue a one-time code to a consented number</td></tr>
+            <tr><td>POST</td><td>/api/otp/verify</td><td>key or session</td><td>Verify a one-time code</td></tr>
+            <tr><td>GET</td><td>/api/otp</td><td>key or session</td><td>Recent OTP records (no codes)</td></tr>
+            <tr><td>GET</td><td>/api/contacts</td><td>key or session</td><td>List contacts with consent state</td></tr>
+            <tr><td>POST</td><td>/api/contacts</td><td>key or session</td><td>Create or update a contact</td></tr>
+            <tr><td>POST</td><td>/api/contacts/import</td><td>key or session</td><td>CSV import (multipart)</td></tr>
+            <tr><td>POST</td><td>/api/contacts/consent</td><td>key or session</td><td>Record opt-in or withdrawal</td></tr>
+            <tr><td>POST</td><td>/api/contacts/optout</td><td>key or session</td><td>Add to the opt-out list (permanent)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- EXPLORER -->
+    <section class="section" id="sec-explorer">
+      <div class="card">
+        <h3>API explorer</h3>
+        <p class="muted">Runs read-only GET requests with your current dashboard session.</p>
+        <div class="row gap">
+          <select id="explorer-endpoint">
+            <option value="/api/status">GET /api/status</option>
+            <option value="/api/connection">GET /api/connection</option>
+            <option value="/api/messages?limit=20">GET /api/messages</option>
+            <option value="/api/contacts?limit=20">GET /api/contacts</option>
+            <option value="/api/otp?limit=20">GET /api/otp</option>
+            <option value="/api/health">GET /api/health</option>
+            <option value="/api/system/health">GET /api/system/health</option>
+          </select>
+          <button class="btn primary" id="explorer-run" type="button">Run</button>
+        </div>
+        <pre class="output" id="explorer-output">Choose an endpoint and run it.</pre>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section class="section" id="sec-activity">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Activity logs</h3>
+          <div class="table-wrap"><table><thead><tr><th>Time</th><th>Level</th><th>Category</th><th>Message</th></tr></thead><tbody id="activity-body"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3>API request log</h3>
+          <div class="table-wrap"><table><thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>Auth</th></tr></thead><tbody id="apilog-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="section" id="sec-settings">
+      <div class="card narrow">
+        <h3>Sending and OTP settings</h3>
+        <form id="settings-form" class="stack">
+          <label>Delay between messages (seconds)<input name="message_delay_seconds" type="number" min="3" max="300"></label>
+          <label>Duplicate window (seconds, 0 disables)<input name="duplicate_window_seconds" type="number" min="0" max="86400"></label>
+          <label>OTP expiry (seconds)<input name="otp_expiry_seconds" type="number" min="60" max="900"></label>
+          <label>OTP cooldown (seconds)<input name="otp_cooldown_seconds" type="number" min="30" max="900"></label>
+          <label>OTP max verify attempts<input name="otp_max_attempts" type="number" min="1" max="10"></label>
+          <label>OTP codes per number per hour<input name="otp_hourly_limit" type="number" min="1" max="50"></label>
+          <label>API requests per minute<input name="api_rate_limit_per_minute" type="number" min="10" max="6000"></label>
+          <button class="btn primary" type="submit">Save settings</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECURITY -->
+    <section class="section" id="sec-security">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Change admin PIN</h3>
+          <form id="pin-form" class="stack">
+            <label>Current PIN<input name="current_pin" type="password" required minlength="4"></label>
+            <label>New PIN (8 to 32 letters or digits)<input name="new_pin" type="password" required minlength="8" maxlength="32"></label>
+            <button class="btn primary" type="submit">Change PIN</button>
+          </form>
+          <p class="fineprint">Changing the PIN signs out every other session.</p>
+        </div>
+        <div class="card">
+          <h3>API key</h3>
+          <p class="muted">Generate a bearer key for server-to-server calls. Rotating it invalidates the previous key.</p>
+          <button class="btn" id="rotate-key" type="button">Generate new API key</button>
+          <pre class="output" id="api-key-output" hidden></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="section" id="sec-health">
+      <div class="card narrow">
+        <h3>System health</h3>
+        <dl class="kv" id="health-details"></dl>
+        <button class="btn" id="health-refresh" type="button">Refresh</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
