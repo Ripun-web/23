@@ -1,0 +1,9 @@
+# Runtime data: never commit credentials, sessions, uploads or the WhatsApp profile
+data/
+*.sqlite3
+secrets.json
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+.venv/
